@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/SuperMarioYL/whosemodel">
-    <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=24&duration=2600&pause=900&color=6C5CE7&center=true&vCenter=true&width=780&lines=WhoseModel;HTTP%20200%20%E5%8F%AA%E8%AF%B4%E6%98%8E%E6%9C%89%E4%BA%BA%E5%9C%A8%E5%BA%94%E7%AD%94;%E5%9B%9B%E7%BB%84%E6%8E%A2%E9%92%88%EF%BC%8C%E6%AF%94%E5%87%BA%E5%AE%83%E5%88%B0%E5%BA%95%E6%98%AF%E8%B0%81" alt="WhoseModel：四组探针，比出它到底是谁">
+    <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=24&duration=2600&pause=900&color=6C5CE7&center=true&vCenter=true&width=780&lines=WhoseModel;HTTP%20200%20%E5%8F%AA%E8%AF%B4%E6%98%8E%E6%9C%89%E4%BA%BA%E5%9C%A8%E5%BA%94%E7%AD%94;%E5%9B%9B%E7%BB%84%E6%8E%A2%E9%92%88%EF%BC%8C%E5%8F%AA%E8%AF%B4%E5%93%AA%E5%87%A0%E6%97%8F%E5%AF%B9%E4%B8%8D%E4%B8%8A" alt="WhoseModel：四组探针，只说哪几族对不上">
   </a>
 </p>
 
@@ -85,6 +85,10 @@ uv run whosemodel check --base-url https://relay.example.com/v1 --key "$K" \
 
 ## <img src="https://api.iconify.design/tabler:terminal-2.svg?color=%236C5CE7" width="20" height="20" alt=""> 一张卡长什么样
 
+![离线演示：在 mock 中转端点上判定「不符」，再在官方 persona 上判定「一致」](assets/demo.gif)
+
+上面的 gif 是同一组离线命令的实录（录屏脚本是 `assets/demo.tape`，`vhs assets/demo.tape` 可重录）。两个端点都是 `fixtures/mock_relay.py` 的 persona，全程没有调用任何厂商 API，模型、tokenizer 和回答都是合成的。gif 与下面的文字记录来自两次独立运行，档案摘要和时间戳因此不同。
+
 下面是 2026-11-27 在仓库自带 mock 上录制的真实输出（完整记录见 `docs/demo.txt`）。端点、模型和回答都是合成的，不是对任何厂商的测量。
 
 ```text
@@ -92,10 +96,10 @@ $ uv run whosemodel check --base-url http://127.0.0.1:8788/v1 --key mock \
     --model deepseek-flash --profile profiles/deepseek-mock.json
 
 WhoseModel 0.1.0 · 身份卡
-时间        2026-11-27T21:38:20+00:00
+时间        2026-11-27T21:51:50+00:00
 端点        127.0.0.1:8788
 声明        deepseek-flash
-档案        profiles/deepseek-mock.json · deepseek-flash · sha256:b14a336ee713e0a8
+档案        profiles/deepseek-mock.json · deepseek-flash · sha256:0bdac59363fa543e
 电池        2026.11
 ────────────────────────────────────────────────────────────────────
 族            噪声带     比值  状态
@@ -153,7 +157,7 @@ WhoseModel 0.1.0 · 身份卡
 几条刻意的设计：
 
 - **控制 token 不在代码里写死。** `calibrate` 在官方端点上实测每个候选字面量的边际成本，只有两次运行都 ≈1 token 的才写进档案；`check` 只测档案里那几个。`<think>` 在有的词表里是 1 个 token，在另一个里是 3 个——把一份列表写死就会在两个模型上同时判错。
-- **思考开关按厂商注入。** Qwen/DashScope 发 `enable_thinking=true`，GLM 发 `thinking.type=enabled`，Kimi K3 常开、DeepSeek 由模型 id 决定，都不额外塞字段。空思考族读作"这次请求形状下没有推理"，不读作"这个端点不会思考"。
+- **思考开关按厂商注入。** Qwen/DashScope 发 `enable_thinking=true`，GLM 发 `thinking.type=enabled` 并用 `reasoning_effort=high` 固定强度（GLM-5.3 关不掉思考），Kimi K3 常开、DeepSeek 由模型 id 决定，都不额外塞字段。空思考族读作"这次请求形状下没有推理"，不读作"这个端点不会思考"。
 - **流式必须活过空 `choices`。** 请求带 `stream_options.include_usage=true`，最后一块 usage 的 `choices` 是 `[]`；解析器把它当作用量块，而不是坏数据。
 - **换电池即拒绝旧档案。** 档案里带 `battery_version`；探针集合变了，旧档案直接拒绝加载，而不是拿旧阈值去比新探针。
 
@@ -217,7 +221,7 @@ v0.1 的判定边界是刻意的：
 这个版本只跑过仓库自带的 mock。下面五条字段假设来自厂商公开文档，没有在真实端点上逐个验证，接第一条真实端点时请当作待确认项：
 
 1. `GET /models` 在 DeepSeek / Kimi 上可用且返回 `data[].id`；GLM / DashScope 没有列表端点。
-2. Qwen 的 `enable_thinking` 与 GLM 的 `thinking.type` 在原始 HTTP body 里是顶层字段（SDK 的 `extra_body` 就是顶层）。
+2. Qwen 的 `enable_thinking`、GLM 的 `thinking.type` 与 `reasoning_effort` 在原始 HTTP body 里是顶层字段（SDK 的 `extra_body` 就是顶层）。
 3. `stream_options.include_usage=true` 后，末块 usage 的 `choices` 为 `[]`。
 4. 推理字段名为 `reasoning_content`，且出现在 `content` 之前；不满足时思考族会把它记成另一种形状，而不是报错。
 5. 三个候选控制字面量在官方词表里的边际成本是 1 token；不是 1 的候选不会进入档案。

@@ -1,7 +1,7 @@
 {
   "schema": "whosemodel.demo/v1",
   "synthetic": true,
-  "recorded_at": "2026-11-27T21:38:19+00:00",
+  "recorded_at": "2026-11-27T21:51:49+00:00",
   "tool": {
     "name": "whosemodel",
     "version": "0.1.0",
@@ -30,7 +30,7 @@
       "command": "uv run whosemodel calibrate --base-url http://127.0.0.1:8787/v1 --key mock --model deepseek-flash -o profiles/deepseek-mock.json",
       "exit_code": 0,
       "profile": "profiles/deepseek-mock.json",
-      "profile_digest": "sha256:b14a336ee713e0a8",
+      "profile_digest": "sha256:0bdac59363fa543e",
       "profile_model_id": "deepseek-flash",
       "id_source": "server",
       "control_tokens": [

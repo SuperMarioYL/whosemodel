@@ -153,6 +153,7 @@ def test_thinking_signature_records_reasoning_shape() -> None:
     assert signature["reasoning_field"] == "reasoning_content"
     assert signature["reasoning_before_content"] is True
     assert signature["tag_embedded"] is False
+    assert signature["reasoning_observed"] is True
     assert signature["usage_detail_keys"] == ["reasoning_tokens"]
     assert signature["presence"] == {
         "think-stream": True,
@@ -164,7 +165,25 @@ def test_thinking_signature_records_reasoning_shape() -> None:
         thinking_measurements(tag=True), model_id="m", vendor="deepseek", id_source="server"
     )
     assert tagged.families["thinking"]["signature"]["tag_embedded"] is True
+    assert tagged.families["thinking"]["signature"]["reasoning_observed"] is True
     assert tagged.families["thinking"]["signature"]["reasoning_field"] is None
+
+
+def test_thinking_family_without_reasoning_is_not_observed() -> None:
+    measurements = [
+        measurement(probe, "thinking", 1, text="4", empty_choices=True)
+        for probe in ("think-stream", "think-trivial", "think-usage")
+    ]
+    fingerprint = analyze(
+        measurements, model_id="m", vendor="deepseek", id_source="server"
+    )
+    signature = fingerprint.families["thinking"]["signature"]
+    assert signature["presence"] == {
+        "think-stream": False,
+        "think-trivial": False,
+        "think-usage": False,
+    }
+    assert signature["reasoning_observed"] is False
 
 
 def test_behaviour_self_similarity_is_recorded() -> None:

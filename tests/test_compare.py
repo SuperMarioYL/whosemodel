@@ -59,6 +59,7 @@ def make_families(
                 "reasoning_before_content": before,
                 "tag_embedded": tag,
                 "presence": dict(zip(THINK_PROBES, presence)),
+                "reasoning_observed": any(presence) or tag,
                 "usage_detail_keys": list(detail_keys),
                 "usage_present": True,
                 "final_usage_empty_choices": True,
@@ -102,9 +103,11 @@ def make_target(families: dict[str, Any] | None = None) -> Fingerprint:
     )
 
 
-def card_for(target: Fingerprint, *, claim: str = "deepseek-flash"):
+def card_for(
+    target: Fingerprint, *, claim: str = "deepseek-flash", profile: Profile | None = None
+):
     return compare(
-        make_profile(),
+        profile or make_profile(),
         target,
         claim=claim,
         endpoint_host="relay.example.test:443",
@@ -167,6 +170,33 @@ def test_thinking_presence_mismatch_is_far() -> None:
     card = card_for(make_target(make_families(presence=(False, False, False))))
     assert status_of(card, "thinking") == "far"
     assert card.verdict == "mismatch"
+
+
+def test_empty_thinking_families_are_unmeasured_not_identical() -> None:
+    # Nothing reasoned on either side in this request shape.  Equal empty fields
+    # are not agreement, so the family falls back and the card says 未测.
+    empty = make_families(
+        presence=(False, False, False),
+        reasoning_field=None,
+        before=None,
+        detail_keys=(),
+    )
+    card = card_for(make_target(empty), profile=make_profile(empty))
+    assert status_of(card, "thinking") == "unmeasured"
+    assert card.verdict == "match"  # the other three families carry the verdict
+    text = render_card(card)
+    assert "所有形状字段相同" not in text
+    assert "三族带内（思考形状 未测）" in text
+
+
+def test_match_justification_lists_only_measured_families() -> None:
+    families = make_families()
+    families["special"]["tokens"] = {}
+    card = card_for(make_target(families), profile=make_profile(families))
+    assert status_of(card, "special") == "unmeasured"
+    assert card.verdict == "match"
+    reason = next(line for line in render_card(card).splitlines() if line.startswith("判据"))
+    assert reason == "判据  三族带内（特殊 token 未测），且行为族落在自相似下限内"
 
 
 def test_escaping_control_token_cannot_produce_far_evidence() -> None:

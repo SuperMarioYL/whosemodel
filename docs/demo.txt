@@ -8,6 +8,9 @@ WhoseModel 0.1.0 — 离线演示记录
 本记录里的全部端点都来自仓库自带的 fixtures/mock_relay.py：模型、tokenizer 与回答
 都是合成的，未调用任何厂商 API。docs/demo-results.json 是同一轮运行的机器记录。
 
+README 里的 assets/demo.gif（录屏脚本 assets/demo.tape）是同一组命令的另一次独立
+运行，所以 gif 里的档案摘要与时间戳和本记录不同；两边都是合成数据的离线实录。
+
 mock 用 --quiet 启动，只关掉逐请求日志，端点本身仍打印一行横幅。
 
 $ python3 fixtures/mock_relay.py --persona official --port 8787 --quiet &
@@ -23,7 +26,7 @@ $ uv run whosemodel calibrate --base-url http://127.0.0.1:8787/v1 --key mock \
 控制 token  <｜User｜>、<|EOT|>、<think>（各 1 token，来自官方词表实测）
 噪声带      分词 0.020 · 特殊 token 0.500 · 思考形状 0.500 · 行为相似 0.080（两次校准运行实测与声明下限取大）
 四族        分词 6 单元 · 特殊 3 词 · 思考 3 个形状探针 · 行为 4 提示 × 2 采样
-采集        2026-11-27T21:38:19+00:00
+采集        2026-11-27T21:51:49+00:00
 电池        2026.11
 
 档案只对本电池版本有效；换版本后需要重新 calibrate。
@@ -35,10 +38,10 @@ $ uv run whosemodel check --base-url http://127.0.0.1:8788/v1 --key mock \
     --model deepseek-flash --profile profiles/deepseek-mock.json
 [退出码 1]
 WhoseModel 0.1.0 · 身份卡
-时间        2026-11-27T21:38:20+00:00
+时间        2026-11-27T21:51:50+00:00
 端点        127.0.0.1:8788
 声明        deepseek-flash
-档案        profiles/deepseek-mock.json · deepseek-flash · sha256:b14a336ee713e0a8
+档案        profiles/deepseek-mock.json · deepseek-flash · sha256:0bdac59363fa543e
 电池        2026.11
 ────────────────────────────────────────────────────────────────────
 族            噪声带     比值  状态
@@ -70,10 +73,10 @@ $ uv run whosemodel check --base-url http://127.0.0.1:8787/v1 --key mock \
     --model deepseek-flash --profile profiles/deepseek-mock.json
 [退出码 0]
 WhoseModel 0.1.0 · 身份卡
-时间        2026-11-27T21:38:20+00:00
+时间        2026-11-27T21:51:50+00:00
 端点        127.0.0.1:8787
 声明        deepseek-flash
-档案        profiles/deepseek-mock.json · deepseek-flash · sha256:b14a336ee713e0a8
+档案        profiles/deepseek-mock.json · deepseek-flash · sha256:0bdac59363fa543e
 电池        2026.11
 ────────────────────────────────────────────────────────────────────
 族            噪声带     比值  状态
@@ -111,5 +114,5 @@ WhoseModel 0.1.0 · 身份卡
 - 两张卡都打印阈值、规则与三条盲区；判定只对本次采集时间有效。
 - 换电池版本后旧档案会被拒绝加载，需要重新 calibrate。
 
-档案摘要 sha256:b14a336ee713e0a8 是 profiles/deepseek-mock.json 的字节摘要；
+档案摘要 sha256:0bdac59363fa543e 是 profiles/deepseek-mock.json 的字节摘要；
 重新校准会生成新的 captured_at，摘要也随之变化。

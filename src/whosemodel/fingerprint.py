@@ -151,6 +151,10 @@ def _thinking_family(measurements: Sequence[Measurement]) -> dict[str, Any]:
         "reasoning_before_content": None,
         "tag_embedded": False,
         "presence": {},
+        # Whether any reasoning was actually observed in this request shape, in
+        # a sibling field or as a tag inside content.  A signature with nothing
+        # observed is not evidence of an agreeing shape: it is unmeasured.
+        "reasoning_observed": False,
         "usage_detail_keys": [],
         "usage_present": False,
         "final_usage_empty_choices": None,
@@ -171,6 +175,9 @@ def _thinking_family(measurements: Sequence[Measurement]) -> dict[str, Any]:
             if item.usage_chunk_empty_choices:
                 signature["final_usage_empty_choices"] = True
     signature["usage_detail_keys"] = sorted(detail_keys)
+    signature["reasoning_observed"] = any(signature["presence"].values()) or signature[
+        "tag_embedded"
+    ]
     return {"signature": signature}
 
 

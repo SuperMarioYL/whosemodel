@@ -64,8 +64,15 @@ VENDORS: dict[str, Vendor] = {
         key="glm",
         label="GLM / 智谱",
         models_endpoint=False,
-        thinking_optin={"thinking": {"type": "enabled"}},
-        thinking_note="thinking.type=enabled",
+        # GLM-5.3 cannot switch thinking off: the request can only enable it and
+        # set its intensity through reasoning_effort.  "high" is pinned so the
+        # shape probe compares like with like; the chosen value is stored in the
+        # profile's thinking_optin.
+        thinking_optin={
+            "thinking": {"type": "enabled"},
+            "reasoning_effort": "high",
+        },
+        thinking_note="thinking.type=enabled，强度 reasoning_effort=high（GLM-5.3 不能关闭思考）",
     ),
     "unknown": Vendor(
         key="unknown",

@@ -13,8 +13,9 @@ from pathlib import Path
 
 import pytest
 
+from whosemodel.battery import build_probes, run_battery
 from whosemodel.cli import main
-from whosemodel.transport import Transport, TransportError
+from whosemodel.transport import Completion, Transport, TransportError, Usage
 
 MOCK_PATH = Path(__file__).resolve().parents[1] / "fixtures" / "mock_relay.py"
 _spec = importlib.util.spec_from_file_location("whosemodel_mock_relay", MOCK_PATH)
@@ -176,7 +177,10 @@ def test_glm_calibration_records_user_supplied_id(relays, tmp_path, capsys) -> N
     document = json.loads(profile_path.read_text(encoding="utf-8"))
     assert document["model_id"] == "glm-5.3"
     assert document["id_source"] == "user"
-    assert document["thinking_optin"] == {"thinking": {"type": "enabled"}}
+    assert document["thinking_optin"] == {
+        "thinking": {"type": "enabled"},
+        "reasoning_effort": "high",
+    }
 
 
 def test_unknown_model_id_is_a_usage_error(relays, tmp_path, capsys) -> None:
@@ -197,3 +201,69 @@ def test_unknown_model_id_is_a_usage_error(relays, tmp_path, capsys) -> None:
     assert code == 3
     assert not profile_path.exists()
     assert "可用 id" in capsys.readouterr().err
+
+
+class _RecordingTransport(Transport):
+    """Records the JSON body the battery sends instead of making an HTTP call."""
+
+    def __init__(self) -> None:
+        super().__init__("http://127.0.0.1:9/v1", "mock")
+        self.bodies: list[dict] = []
+
+    def _completion(self) -> Completion:
+        return Completion(
+            text="ok",
+            reasoning="",
+            reasoning_field=None,
+            reasoning_before_content=None,
+            usage=Usage(prompt_tokens=1, completion_tokens=1),
+            usage_chunk_empty_choices=None,
+        )
+
+    def _chat_once(self, url: str, body: dict) -> Completion:
+        self.bodies.append(body)
+        return self._completion()
+
+    def _chat_stream(self, url: str, body: dict) -> Completion:
+        self.bodies.append(body)
+        return self._completion()
+
+
+@pytest.mark.parametrize(
+    ("vendor", "optin"),
+    [
+        ("qwen", {"enable_thinking": True}),
+        ("glm", {"thinking": {"type": "enabled"}, "reasoning_effort": "high"}),
+    ],
+)
+def test_thinking_optin_reaches_the_request_body(vendor: str, optin: dict) -> None:
+    # The opt-in is only useful if it lands in the JSON body, so assert the body
+    # rather than the profile that stores it.
+    probes = build_probes(vendor)
+    thinking = [spec for spec in probes if spec.family == "thinking"]
+    transport = _RecordingTransport()
+    run_battery(transport, f"{vendor}-model", thinking)
+    assert len(transport.bodies) == len(thinking)
+    for body in transport.bodies:
+        for key, value in optin.items():
+            assert body[key] == value
+        assert body["temperature"] == 0.0
+
+    others = [spec for spec in probes if spec.family != "thinking"]
+    transport = _RecordingTransport()
+    run_battery(transport, f"{vendor}-model", others)
+    assert transport.bodies
+    for body in transport.bodies:
+        for key in optin:
+            assert key not in body
+
+
+def test_vendor_without_optin_sends_no_thinking_fields() -> None:
+    transport = _RecordingTransport()
+    thinking = [spec for spec in build_probes("deepseek") if spec.family == "thinking"]
+    run_battery(transport, "deepseek-flash", thinking)
+    assert transport.bodies
+    for body in transport.bodies:
+        assert "thinking" not in body
+        assert "enable_thinking" not in body
+        assert "reasoning_effort" not in body

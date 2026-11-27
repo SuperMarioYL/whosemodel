@@ -244,6 +244,14 @@ def _thinking_observation(
     target_sig = target.get("thinking", {}).get("signature", {})
     if not ref_sig.get("presence") or not target_sig.get("presence"):
         return FamilyObservation("thinking", None, "两侧没有可比较的思考探针")
+    if not ref_sig.get("reasoning_observed") and not target_sig.get("reasoning_observed"):
+        # Nothing reasoned on either side: identical empty fields are not a
+        # measured agreement, only "no reasoning in this request shape".
+        return FamilyObservation(
+            "thinking",
+            None,
+            "两侧在本次请求形状下都没有推理（无推理字段，也无 tag 内嵌）",
+        )
 
     mismatches: list[str] = []
     if ref_sig.get("reasoning_field") != target_sig.get("reasoning_field"):
@@ -392,9 +400,10 @@ def compare(
     if behaviour.status == "unmeasured" and not mapping_warning:
         caveats.append(BEHAVIOUR_CAP)
     reference_signature = reference.families.get("thinking", {}).get("signature", {})
-    if reference_signature.get("presence") and not any(reference_signature["presence"].values()):
+    if reference_signature.get("presence") and not reference_signature.get("reasoning_observed"):
         caveats.append(
-            "本次请求形状下官方档案也没有返回推理，思考族只记录形状，不证明端点不会思考。"
+            "官方档案在本次请求形状下也没有返回推理，思考族按未测处理，"
+            "不证明端点不会思考。"
         )
 
     blind_spots = list(BLIND_SPOTS)

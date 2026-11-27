@@ -17,6 +17,7 @@ from .fingerprint import Profile
 
 SEPARATOR = "─" * 68
 LABEL_WIDTH = 12
+FAMILY_COUNTS = {1: "一", 2: "两", 3: "三", 4: "四"}
 
 
 def _display_width(text: str) -> int:
@@ -48,7 +49,16 @@ def _verdict_reason(card: IdentityCard) -> str:
     if card.verdict == "match":
         if card.mapping_warning:
             return "声明 id 不同，行为族落在自相似下限内（判定只由行为族承载）"
-        return "四族都在噪声带内，且行为族落在自相似下限内"
+        within = [row for row in card.families if row.status == "within"]
+        gaps = [
+            f"{row.label} {row.status_label}"
+            for row in card.families
+            if row.status != "within"
+        ]
+        if not gaps:
+            return "四族都在噪声带内，且行为族落在自相似下限内"
+        count = FAMILY_COUNTS.get(len(within), str(len(within)))
+        return f"{count}族带内（{'、'.join(gaps)}），且行为族落在自相似下限内"
     if card.verdict == "offset":
         if card.mapping_warning:
             return "声明 id 不同，行为族位于 2×–4× 噪声带之间"

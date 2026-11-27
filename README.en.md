@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/SuperMarioYL/whosemodel">
-    <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=24&duration=2600&pause=900&color=6C5CE7&center=true&vCenter=true&width=780&lines=WhoseModel;HTTP%20200%20proves%20someone%20answers;Four%20probe%20families%20prove%20who" alt="WhoseModel: four probe families, one identity card">
+    <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=24&duration=2600&pause=900&color=6C5CE7&center=true&vCenter=true&width=780&lines=WhoseModel;HTTP%20200%20proves%20someone%20answers;Four%20probe%20families%20show%20which%20ones%20disagree" alt="WhoseModel: four probe families, one identity card">
   </a>
 </p>
 
@@ -86,6 +86,10 @@ In the second command `deepseek-v4-flash` differs from the profile's `deepseek-f
 
 ## <img src="https://api.iconify.design/tabler:terminal-2.svg?color=%236C5CE7" width="20" height="20" alt=""> What a card looks like
 
+![Offline demo: 不符 against the mock relay, then 一致 against the official persona](assets/demo.gif)
+
+The gif above is a recording of the same offline commands (the script is `assets/demo.tape`; re-record it with `vhs assets/demo.tape`). Both endpoints are `fixtures/mock_relay.py` personas — no vendor API is called, and the model, tokenizer and answers are synthetic. The gif and the transcript below come from two separate runs, so their profile digest and timestamps differ.
+
 Recorded on 2026-11-27 against the bundled mock; `docs/demo.txt` holds the full transcript. The endpoints, model and answers are synthetic — this is not a measurement of any vendor. The card is printed in Chinese in v0.1, so the recorded output below is verbatim.
 
 ```text
@@ -93,10 +97,10 @@ $ uv run whosemodel check --base-url http://127.0.0.1:8788/v1 --key mock \
     --model deepseek-flash --profile profiles/deepseek-mock.json
 
 WhoseModel 0.1.0 · 身份卡
-时间        2026-11-27T21:38:20+00:00
+时间        2026-11-27T21:51:50+00:00
 端点        127.0.0.1:8788
 声明        deepseek-flash
-档案        profiles/deepseek-mock.json · deepseek-flash · sha256:b14a336ee713e0a8
+档案        profiles/deepseek-mock.json · deepseek-flash · sha256:0bdac59363fa543e
 电池        2026.11
 ────────────────────────────────────────────────────────────────────
 族            噪声带     比值  状态
@@ -154,7 +158,7 @@ One `check` runs 16 probe specifications across four independent families; with 
 A few deliberate choices:
 
 - **Control tokens are not hard-coded.** `calibrate` measures the marginal cost of each candidate literal on the official endpoint and stores only those that cost about one token in both runs; `check` then probes exactly those. `<think>` is one token in some vocabularies and three in others, so a hard-coded list would be wrong on both at once.
-- **The thinking opt-in is per vendor.** Qwen/DashScope gets `enable_thinking=true`, GLM gets `thinking.type=enabled`, Kimi K3 is always on, and DeepSeek follows the model id — no extra field is injected elsewhere. An empty thinking family reads as "no reasoning in this request shape", never as "this endpoint cannot think".
+- **The thinking opt-in is per vendor.** Qwen/DashScope gets `enable_thinking=true`; GLM gets `thinking.type=enabled` plus `reasoning_effort=high` to pin the intensity, because GLM-5.3 cannot switch thinking off; Kimi K3 is always on, and DeepSeek follows the model id — no extra field is injected elsewhere. An empty thinking family reads as "no reasoning in this request shape", never as "this endpoint cannot think".
 - **The stream parser survives an empty `choices`.** Requests set `stream_options.include_usage=true`; the final usage chunk has `choices: []`, and the parser treats it as a usage chunk rather than corrupt data.
 - **A new battery refuses old profiles.** Profiles carry `battery_version`; if the probe set changed, the old profile is rejected instead of being compared under stale thresholds.
 
@@ -218,7 +222,7 @@ The boundaries in v0.1 are deliberate:
 This version has only run against the bundled mock. The five schema assumptions below come from vendor documentation and have not been verified one by one on live endpoints; treat them as open items when you calibrate for real:
 
 1. `GET /models` works on DeepSeek / Kimi and returns `data[].id`; GLM / DashScope have no list endpoint.
-2. Qwen's `enable_thinking` and GLM's `thinking.type` are top-level fields in the raw HTTP body (the SDK's `extra_body` is that top level).
+2. Qwen's `enable_thinking` and GLM's `thinking.type` plus `reasoning_effort` are top-level fields in the raw HTTP body (the SDK's `extra_body` is that top level).
 3. With `stream_options.include_usage=true`, the final usage chunk has `choices: []`.
 4. The reasoning field is named `reasoning_content` and arrives before `content`; when that is not the case, the thinking family records the other shape instead of failing.
 5. The three candidate control literals cost one token in the official vocabulary; candidates that do not are left out of the profile.
