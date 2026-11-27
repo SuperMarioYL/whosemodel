@@ -47,7 +47,7 @@
       },
       "chips": [
         "16 probes · 4 families",
-        "41 requests with 3 control tokens"
+        "41 requests · 3 control tokens"
       ]
     },
     {
@@ -60,9 +60,9 @@
         "en": "Any family at 4× its noise band is 不符 (mismatch), 2×–4× is 不清 (unclear), and two unclear families are 偏移 (offset). Each band is the larger of the two calibration runs and a declared floor (0.020 / 0.5 token / 0.5 items / 0.080 similarity), printed on every card."
       },
       "chips": [
-        "≥ 4× → 不符",
-        "2×–4× → 不清",
-        "两族不清 → 偏移"
+        "≥ 4× → mismatch",
+        "2×–4× → unclear",
+        "two unclear → offset"
       ]
     },
     {
@@ -71,11 +71,11 @@
         "en": "Only behaviour can carry a match"
       },
       "body": {
-        "zh": "分词与特殊 token 是 tokenizer 级的：同一份词表上蒸馏的小模型能同时通过这两族。所以「一致」要求四族都在带内且行为族可测；行为族缺测时判定封顶为「偏移」，这条盲区会印在卡片下面。",
-        "en": "Tokenizer slope and control-token cost are tokenizer-level: a smaller model distilled onto the same vocabulary passes both. A 一致 (match) therefore requires all four families inside their bands and behaviour measured; with behaviour missing the verdict caps at 偏移 and that blind spot is printed under the card."
+        "zh": "分词与特殊 token 是 tokenizer 级的：同一份词表上蒸馏的小模型能同时通过这两族。所以「一致」要求四族都在带内且行为族可测；行为族缺测时判定不会高于「偏移」，这条盲区会印在卡片下面。",
+        "en": "Tokenizer slope and control-token cost are tokenizer-level: a smaller model distilled onto the same vocabulary passes both. A 一致 (match) therefore requires all four families inside their bands and behaviour measured; with behaviour missing the verdict cannot rise above 偏移, and that blind spot is printed under the card."
       },
       "chips": [
-        "行为族缺失 → 封顶「偏移」"
+        "behaviour missing → cap at offset"
       ]
     },
     {
@@ -98,8 +98,8 @@
         "en": "Versioned profile, pure comparison"
       },
       "body": {
-        "zh": "档案是一个自包含 JSON：battery_version、model_id、id_source、control_tokens、四族观测、noise_floor 与 captured_at，卡片打印其字节摘要。换电池版本后旧档案被拒绝加载。compare 只依赖档案与目标两个对象，判定变化可以逐字段 diff。",
-        "en": "A profile is one self-contained JSON document: battery_version, model_id, id_source, control_tokens, the four family observations, noise_floor and captured_at, and the card prints its byte digest. A profile from another battery version is refused. compare depends only on the profile and the target, so a verdict change is a field-by-field diff."
+        "zh": "档案是一个自包含 JSON：battery_version、model_id、id_source、control_tokens、四族观测、noise_floor 与 captured_at，卡片打印其字节摘要。换电池版本后旧档案被拒绝加载。compare 只做算术与声明常量，没有 IO，判定变化可以逐字段 diff。",
+        "en": "A profile is one self-contained JSON document: battery_version, model_id, id_source, control_tokens, the four family observations, noise_floor and captured_at, and the card prints its byte digest. A profile from another battery version is refused. compare does arithmetic against declared constants with no IO, so a verdict change is a field-by-field diff."
       },
       "chips": [
         "battery 2026.11",
@@ -247,8 +247,8 @@
       "en": "The recorded run: two personas, one probe set"
     },
     "note": {
-      "zh": "以下命令与输出取自 docs/demo-results.json 的同一次离线录制，终端卡片原文见 docs/demo.txt。两个端点都是 fixtures/mock_relay.py 的 persona——模型、tokenizer 与回答都是合成的，没有调用任何厂商端点，因此这不是对任何厂商的测量。每行的噪声带、比值、状态、判定与退出码都逐项来自该记录。",
-      "en": "Commands and output below come from the same offline recording in docs/demo-results.json; the terminal card text is in docs/demo.txt. Both endpoints are fixtures/mock_relay.py personas — the model, tokenizer and answers are synthetic, no vendor endpoint was called, so this is not a measurement of any vendor. Each band, ratio, status, verdict and exit code below comes from that record."
+      "zh": "以下命令与输出取自 docs/demo-results.json 的同一次离线录制，终端卡片原文见 docs/demo.txt。两个端点都是 fixtures/mock_relay.py 的 persona——模型、tokenizer 与回答都是合成的，没有调用任何厂商端点，因此这不是对任何厂商的测量。v0.1 只在仓库自带的 mock 上运行过，真实端点的字段假设仍待确认。每行的噪声带、比值、状态、判定与退出码都逐项来自该记录。",
+      "en": "Commands and output below come from the same offline recording in docs/demo-results.json; the terminal card text is in docs/demo.txt. Both endpoints are fixtures/mock_relay.py personas — the model, tokenizer and answers are synthetic, no vendor endpoint was called, so this is not a measurement of any vendor. v0.1 has only run against this bundled mock, and the field assumptions for real endpoints remain unconfirmed. Each band, ratio, status, verdict and exit code below comes from that record."
     },
     "source": "https://github.com/SuperMarioYL/whosemodel/blob/main/docs/demo-results.json",
     "steps": [
@@ -302,8 +302,8 @@
       "en": "Ten minutes, fully offline"
     },
     "body": {
-      "zh": "需要 Python 3.12 和 uv。仓库自带 fixtures/mock_relay.py，两个 persona 共用同一份 /v1/models 列表；下面四条命令不访问外网。换成真实端点时只改 --base-url 与 --key。",
-      "en": "Python 3.12 and uv. fixtures/mock_relay.py ships with the repo; both personas serve the same /v1/models list, and the four commands below never touch the network. A real endpoint changes only --base-url and --key."
+      "zh": "需要 Python 3.12 和 uv。仓库自带 fixtures/mock_relay.py，两个 persona 共用同一份 /v1/models 列表；用它的几步不访问外网。换成真实端点时只改 --base-url 与 --key。",
+      "en": "Python 3.12 and uv. fixtures/mock_relay.py ships with the repo; both personas serve the same /v1/models list, and the steps that use it never touch the network. A real endpoint changes only --base-url and --key."
     },
     "steps": [
       {
