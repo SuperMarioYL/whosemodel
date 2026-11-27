@@ -1,0 +1,126 @@
+{
+  "schema": "whosemodel.demo/v1",
+  "synthetic": true,
+  "recorded_at": "2026-11-27T21:38:19+00:00",
+  "tool": {
+    "name": "whosemodel",
+    "version": "0.1.0",
+    "battery_version": "2026.11"
+  },
+  "environment": {
+    "python": "3.12.13",
+    "uv": "0.11.3",
+    "os": "macOS 27.2 arm64"
+  },
+  "input": {
+    "fixture": "fixtures/mock_relay.py",
+    "personas": {
+      "official": "http://127.0.0.1:8787/v1",
+      "swapped": "http://127.0.0.1:8788/v1"
+    },
+    "claimed_model": "deepseek-flash",
+    "api_key": "mock（离线 fixture，不是真实密钥）"
+  },
+  "commands": [
+    {
+      "command": "python3 fixtures/mock_relay.py --persona official --port 8787 --quiet",
+      "role": "官方参考端点（合成）"
+    },
+    {
+      "command": "uv run whosemodel calibrate --base-url http://127.0.0.1:8787/v1 --key mock --model deepseek-flash -o profiles/deepseek-mock.json",
+      "exit_code": 0,
+      "profile": "profiles/deepseek-mock.json",
+      "profile_digest": "sha256:b14a336ee713e0a8",
+      "profile_model_id": "deepseek-flash",
+      "id_source": "server",
+      "control_tokens": [
+        "<｜User｜>",
+        "<|EOT|>",
+        "<think>"
+      ],
+      "noise_floor": {
+        "behaviour": 0.08,
+        "special": 0.5,
+        "thinking": 0.5,
+        "tokenizer": 0.02
+      }
+    },
+    {
+      "command": "python3 fixtures/mock_relay.py --persona swapped --port 8788 --quiet",
+      "role": "声明同一 id 的对照端点（合成）"
+    },
+    {
+      "command": "uv run whosemodel check --base-url http://127.0.0.1:8788/v1 --key mock --model deepseek-flash --profile profiles/deepseek-mock.json",
+      "exit_code": 1,
+      "verdict": "不符",
+      "verdict_code": "mismatch",
+      "families": {
+        "分词": {
+          "band": 0.02,
+          "ratio": "150.0×",
+          "status": "超阈"
+        },
+        "特殊 token": {
+          "band": 0.5,
+          "ratio": "6.0×",
+          "status": "超阈"
+        },
+        "思考形状": {
+          "band": 0.5,
+          "ratio": "14.0×",
+          "status": "超阈"
+        },
+        "行为相似": {
+          "band": 0.08,
+          "ratio": "12.5×",
+          "status": "超阈"
+        }
+      }
+    },
+    {
+      "command": "uv run whosemodel check --base-url http://127.0.0.1:8787/v1 --key mock --model deepseek-flash --profile profiles/deepseek-mock.json",
+      "exit_code": 0,
+      "verdict": "一致",
+      "verdict_code": "match",
+      "families": {
+        "分词": {
+          "band": 0.02,
+          "ratio": "0.0×",
+          "status": "带内"
+        },
+        "特殊 token": {
+          "band": 0.5,
+          "ratio": "0.0×",
+          "status": "带内"
+        },
+        "思考形状": {
+          "band": 0.5,
+          "ratio": "0.0×",
+          "status": "带内"
+        },
+        "行为相似": {
+          "band": 0.08,
+          "ratio": "0.0×",
+          "status": "带内"
+        }
+      }
+    }
+  ],
+  "thresholds": {
+    "far_ratio": 4.0,
+    "unclear_ratio": 2.0,
+    "bands": {
+      "behaviour": 0.08,
+      "special": 0.5,
+      "thinking": 0.5,
+      "tokenizer": 0.02
+    }
+  },
+  "limits": [
+    "全部数据来自仓库自带 mock，未调用任何真实厂商端点；这不构成对任何厂商的测量。",
+    "五条字段假设（GET /models 可用性、Qwen/GLM 的思考开关顶层字段、include_usage 末块 choices=[]、reasoning_content 命名与顺序、控制字面量 1 token）未在真实端点验证。",
+    "usage 是服务端自报的，可以伪造；卡片是证据，不是证明。",
+    "判定只对本次采集时间与当前电池版本有效；换电池版本必须重新 calibrate。",
+    "v0.1 不包含批量端点表与 cc-switch / dsh 面板集成。"
+  ]
+}
