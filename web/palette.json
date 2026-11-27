@@ -1,0 +1,38 @@
+{
+  "mode": "auto",
+  "id": "9256e6-e06ae7-b0acf6-8977161922be",
+  "identity": "https://github.com/supermarioyl/whosemodel",
+  "primary": "#9256e6",
+  "secondary": "#e06ae7",
+  "highlight": "#b0acf6",
+  "dark": {
+    "bg": "#070712",
+    "panel": "#0f101f",
+    "code": "#0e0d1d",
+    "ink": "#efeefd",
+    "muted": "#a19cc4",
+    "line": "#261841",
+    "primary": "#965de7",
+    "secondary": "#e06ae7",
+    "highlight": "#b0acf6",
+    "accent": "#965de7",
+    "buttonStart": "#9156e5",
+    "buttonEnd": "#ae52b4",
+    "buttonText": "#ffffff"
+  },
+  "light": {
+    "bg": "#fbf9fe",
+    "panel": "#faf7fe",
+    "code": "#f7f3fd",
+    "ink": "#1b1630",
+    "muted": "#615e88",
+    "line": "#decbf7",
+    "primary": "#8a51d9",
+    "secondary": "#a44eaa",
+    "highlight": "#6e6b9a",
+    "accent": "#8a51d9",
+    "buttonStart": "#9156e5",
+    "buttonEnd": "#ae52b4",
+    "buttonText": "#ffffff"
+  }
+}

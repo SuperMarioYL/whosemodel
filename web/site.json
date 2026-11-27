@@ -1,0 +1,380 @@
+{
+  "schema": 3,
+  "name": "WhoseModel",
+  "github": "https://github.com/SuperMarioYL/whosemodel",
+  "palette": "auto",
+  "lang": {
+    "primary": "zh",
+    "toggle": true
+  },
+  "meta": {
+    "visual_style": "neon-particle",
+    "demo_source": "docs/demo-results.json",
+    "content_version": "0.1.0"
+  },
+  "hero": {
+    "eyebrow": {
+      "zh": "中转端点的身份核对",
+      "en": "Relay endpoint identity check"
+    },
+    "headline": {
+      "zh": "HTTP 200 只说明\n有人在应答。",
+      "en": "HTTP 200 only proves\nsomething answered."
+    },
+    "sub": {
+      "zh": "把声明同一个模型 id 的中转端点，和你在官方端点上校准的档案逐族比对：哪几族对不上、阈值是多少、哪里测不到。",
+      "en": "Compare a relay endpoint claiming the same model id against a profile you calibrated on the official endpoint: which families disagree, at what threshold, and what could not be measured."
+    },
+    "href": "#demo",
+    "cta": {
+      "zh": "看离线运行记录",
+      "en": "See the recorded run"
+    },
+    "ctaGithub": {
+      "zh": "在 GitHub 查看",
+      "en": "View on GitHub"
+    }
+  },
+  "advantages": [
+    {
+      "title": {
+        "zh": "四族探针，各读各的",
+        "en": "Four families, read separately"
+      },
+      "body": {
+        "zh": "分词族读六种重复单元在 n = 4 / 16 / 64 时的 token 斜率；特殊族读控制字面量相对去分隔符后的边际成本；思考族读推理字段、先后顺序与 usage 明细键；行为族读 4 条固定提示各两次 temperature-0 采样。四族不合成一个分数。",
+        "en": "Tokenizer reads the token slope of six repeat units at n = 4 / 16 / 64; special reads a control literal's marginal cost against the same characters with delimiters stripped; thinking reads reasoning fields, their order and usage detail keys; behaviour reads two temperature-0 samples of four fixed prompts. The four families are never collapsed into one score."
+      },
+      "chips": [
+        "16 probes · 4 families",
+        "41 requests with 3 control tokens"
+      ]
+    },
+    {
+      "title": {
+        "zh": "阈值是声明常量，不学习",
+        "en": "Thresholds are declared constants"
+      },
+      "body": {
+        "zh": "任一族达到 4× 噪声带判「不符」，2×–4× 记「不清」，两族不清记「偏移」。噪声带取校准两次运行实测与声明下限（0.020 / 0.5 token / 0.5 项 / 0.080 相似度）的较大者，并逐张卡打印。",
+        "en": "Any family at 4× its noise band is 不符 (mismatch), 2×–4× is 不清 (unclear), and two unclear families are 偏移 (offset). Each band is the larger of the two calibration runs and a declared floor (0.020 / 0.5 token / 0.5 items / 0.080 similarity), printed on every card."
+      },
+      "chips": [
+        "≥ 4× → 不符",
+        "2×–4× → 不清",
+        "两族不清 → 偏移"
+      ]
+    },
+    {
+      "title": {
+        "zh": "只有行为族能推到「一致」",
+        "en": "Only behaviour can carry a match"
+      },
+      "body": {
+        "zh": "分词与特殊 token 是 tokenizer 级的：同一份词表上蒸馏的小模型能同时通过这两族。所以「一致」要求四族都在带内且行为族可测；行为族缺测时判定封顶为「偏移」，这条盲区会印在卡片下面。",
+        "en": "Tokenizer slope and control-token cost are tokenizer-level: a smaller model distilled onto the same vocabulary passes both. A 一致 (match) therefore requires all four families inside their bands and behaviour measured; with behaviour missing the verdict caps at 偏移 and that blind spot is printed under the card."
+      },
+      "chips": [
+        "行为族缺失 → 封顶「偏移」"
+      ]
+    },
+    {
+      "title": {
+        "zh": "控制 token 由官方端点实测",
+        "en": "Control tokens measured on the official endpoint"
+      },
+      "body": {
+        "zh": "calibrate 逐个实测三个候选字面量（<｜User｜>、<|EOT|>、<think>）的边际成本，只把两次运行都约等于 1 token 的写进档案；check 只测档案里的那几个。服务端转义会伪装成切分，特殊族为此单列 escaping 分支，差值先记为「不清」。",
+        "en": "calibrate measures the marginal cost of three candidate literals (<｜User｜>, <|EOT|>, <think>) and stores only those that cost about one token in both runs; check probes exactly those. Server-side escaping can mimic a character split, so the special family records an escaping branch and holds that margin at 不清 first."
+      },
+      "chips": [
+        "calibrated per profile",
+        "escaping is its own signal"
+      ]
+    },
+    {
+      "title": {
+        "zh": "档案带版本，比较是纯函数",
+        "en": "Versioned profile, pure comparison"
+      },
+      "body": {
+        "zh": "档案是一个自包含 JSON：battery_version、model_id、id_source、control_tokens、四族观测、noise_floor 与 captured_at，卡片打印其字节摘要。换电池版本后旧档案被拒绝加载。compare 只依赖档案与目标两个对象，判定变化可以逐字段 diff。",
+        "en": "A profile is one self-contained JSON document: battery_version, model_id, id_source, control_tokens, the four family observations, noise_floor and captured_at, and the card prints its byte digest. A profile from another battery version is refused. compare depends only on the profile and the target, so a verdict change is a field-by-field diff."
+      },
+      "chips": [
+        "battery 2026.11",
+        "sha256 digest on the card"
+      ]
+    }
+  ],
+  "scene": {
+    "kind": "neon-graph",
+    "caption": {
+      "zh": "官方档案 ← 四族探针 → 中转端点",
+      "en": "official profile ← four probe families → relay endpoint"
+    },
+    "fallback": "/assets/brand-hero-dark.svg",
+    "fallbackLight": "/assets/brand-hero-light.svg"
+  },
+  "story": {
+    "intro": {
+      "title": {
+        "zh": "HTTP 200 不是身份。",
+        "en": "HTTP 200 is not an identity."
+      },
+      "body": {
+        "zh": "免费和中转端点通常以一个 base_url 加一个 key 接进 harness。网关负责路由和配额，客户端拿到的唯一证据是一次 200：如果对面把 V4.1 Flash 换成同族小模型，返回的 token 依然通顺。WhoseModel 把身份变成一个接端点时就能执行的检查——先在官方端点采一份档案，再用同一组探针对比声明同一个 id 的端点。它不说「假」，只说哪几族对不上、阈值是多少、哪里测不到。",
+        "en": "Free and relay endpoints usually reach a harness as a base_url and a key. The gateway routes and enforces quota, and the client's only evidence is one 200: if the other side swaps V4.1 Flash for a smaller model from the same family, the tokens still read fluently. WhoseModel turns identity into a check you can run when wiring the endpoint — calibrate a profile on the official endpoint, then compare an endpoint claiming the same id with the same probes. It never says \"fake\"; it says which families disagree, at what threshold, and what it could not measure."
+      }
+    },
+    "sections": [
+      {
+        "title": {
+          "zh": "先校准，再核对",
+          "en": "Calibrate once, then check"
+        },
+        "body": {
+          "zh": "calibrate 把电池在官方端点上跑两遍：两次指纹之差给出噪声带，取实测与声明下限的较大者写进档案。check 对目标端点跑一遍同样的探针，与档案逐族求比值。请求数随探针表走——档案里有 3 个控制 token 时，一次 check 是 41 个请求；没有重试，失败就报错。",
+          "en": "calibrate runs the battery twice on the official endpoint: the delta between the two fingerprints sets the noise band, and the larger of that and the declared floor goes into the profile. check runs the same probes once against the target and computes a per-family ratio. The request count follows the probe table — 41 requests per check with three control tokens — and there are no retries: a failure is an error."
+        },
+        "image": {
+          "light": "/assets/process-light.svg",
+          "dark": "/assets/process-dark.svg",
+          "alt": {
+            "zh": "校准与核对两条路径：官方端点跑两遍电池得到噪声带和档案，目标端点跑一遍电池后与档案比较，输出身份卡与退出码",
+            "en": "Two paths: two battery runs on the official endpoint produce the noise band and a profile; one battery run on the target is compared with that profile to print a card and an exit code"
+          },
+          "mobile": {
+            "light": "/assets/process-mobile-light.svg",
+            "dark": "/assets/process-mobile-dark.svg"
+          }
+        }
+      },
+      {
+        "title": {
+          "zh": "一个进程，六个模块",
+          "en": "One process, six modules"
+        },
+        "body": {
+          "zh": "transport 只负责 OpenAI 兼容协议：/models 与 /chat/completions、带空 choices 的末块 usage、30 秒超时、不重试。battery 管 16 个探针规格和按厂商注入的思考开关；fingerprint 把测量算成斜率、边际成本、形状与自相似；compare 是纯函数，没有 IO；report 打印身份卡、--json 与校准摘要。fixtures/mock_relay.py 是标准库 http.server，两个 persona，完全离线。",
+          "en": "transport owns the OpenAI-compatible protocol only: /models and /chat/completions, the final usage chunk with empty choices, a 30-second timeout and no retries. battery owns the 16 probe specifications and the per-vendor thinking opt-in; fingerprint turns measurements into slopes, marginal costs, shape and self-similarity; compare is a pure function with no IO; report prints the card, --json and the calibration summary. fixtures/mock_relay.py is a stdlib http.server with two personas, fully offline."
+        },
+        "image": {
+          "light": "/assets/architecture-light.svg",
+          "dark": "/assets/architecture-dark.svg",
+          "alt": {
+            "zh": "模块关系：cli 调用 transport 与 battery，battery 产出测量交给 fingerprint，fingerprint 与档案一起进入纯函数 compare，report 打印卡片；mock_relay 只供离线演示",
+            "en": "Module relationships: cli drives transport and battery, measurements become a fingerprint, fingerprint and profile enter the pure compare function, and report prints the card; mock_relay serves the offline demo only"
+          },
+          "mobile": {
+            "light": "/assets/architecture-mobile-light.svg",
+            "dark": "/assets/architecture-mobile-dark.svg"
+          }
+        }
+      },
+      {
+        "title": {
+          "zh": "换成真实端点，只改两处",
+          "en": "Two changes for a real endpoint"
+        },
+        "body": {
+          "zh": "真实端点只替换 --base-url 与 --key。calibrate 对 DeepSeek / Kimi 先读 GET /models，把服务端返回的 id 写进档案；模型不在列表里就以退出码 3 结束并列出可用 id。GLM / DashScope 没有列表端点，--model 即事实来源，档案记 id_source: user。声明 id 与档案 id 不同时，卡片打出映射警告，判定只由行为族承载。",
+          "en": "A real endpoint changes only --base-url and --key. For DeepSeek / Kimi, calibrate reads GET /models first and stores the id the server returned; if the model is not in that list it exits with code 3 and prints the available ids. GLM / DashScope publish no list endpoint, so --model is the source of truth and the profile records id_source: user. When the claim differs from the profile id, the card prints a mapping warning and only the behaviour family drives the verdict."
+        },
+        "image": {
+          "light": "/assets/integrations-light.svg",
+          "dark": "/assets/integrations-dark.svg",
+          "alt": {
+            "zh": "按厂商接入：DeepSeek 与 Kimi 通过 GET /models 校验 id，Qwen 发 enable_thinking，GLM 发 thinking.type 与 reasoning_effort，未识别厂商不注入开关；输出是身份卡、JSON 与退出码",
+            "en": "Per-vendor wiring: DeepSeek and Kimi validate the id through GET /models, Qwen sends enable_thinking, GLM sends thinking.type and reasoning_effort, an unknown vendor gets no opt-in; outputs are the card, JSON and exit codes"
+          },
+          "mobile": {
+            "light": "/assets/integrations-mobile-light.svg",
+            "dark": "/assets/integrations-mobile-dark.svg"
+          }
+        }
+      }
+    ],
+    "details": [
+      {
+        "title": {
+          "zh": "用法",
+          "en": "Usage"
+        },
+        "body": {
+          "zh": "两个子命令共用端点参数；--timeout 默认 30 秒，不重试。--base-url 同时接受 https://api.deepseek.com 和 .../v1 两种写法，工具自己拼 /chat/completions 与 /models。",
+          "en": "Two subcommands share the endpoint arguments; --timeout defaults to 30 seconds and nothing is retried. --base-url accepts both https://api.deepseek.com and .../v1; the tool appends /chat/completions and /models itself."
+        },
+        "code": "whosemodel calibrate --base-url URL --key KEY --model ID -o PROFILE [--timeout 30]\nwhosemodel check     --base-url URL --key KEY --model ID --profile PROFILE [--json] [--timeout 30]"
+      },
+      {
+        "title": {
+          "zh": "退出码与 --json",
+          "en": "Exit codes and --json"
+        },
+        "body": {
+          "zh": "0 一致，1 不符，2 偏移或无法判定，3 用法、档案或网络错误。--json 输出同一张卡的 schema: whosemodel.card/v1，四族、阈值、盲区与映射警告都在里面。",
+          "en": "0 match, 1 mismatch, 2 offset or inconclusive, 3 usage, profile or network error. --json prints the same card as schema: whosemodel.card/v1, including the four families, thresholds, blind spots and mapping warning."
+        },
+        "code": "whosemodel check --base-url https://relay.example.com/v1 --key \"$K\" \\\n  --model deepseek-flash --profile profiles/deepseek.json --json"
+      },
+      {
+        "title": {
+          "zh": "按厂商注入思考开关",
+          "en": "Per-vendor thinking opt-in"
+        },
+        "body": {
+          "zh": "Qwen / DashScope 发 enable_thinking=true；GLM 发 thinking.type=enabled 并用 reasoning_effort=high 固定强度（GLM-5.3 不能关闭思考）；Kimi K3 常开、DeepSeek 由模型 id 决定，这两家不额外塞字段；未识别厂商不注入，思考族按实际返回记录。空思考族读作「这次请求形状里没有推理」，不读作「这个端点不会思考」。",
+          "en": "Qwen / DashScope sends enable_thinking=true; GLM sends thinking.type=enabled with reasoning_effort=high to pin the intensity (GLM-5.3 cannot switch thinking off); Kimi K3 is always on and DeepSeek follows the model id, so neither gets an extra field; an unknown vendor gets no opt-in and the family records what came back. An empty thinking family reads as \"no reasoning in this request shape\", never as \"this endpoint cannot think\"."
+        }
+      },
+      {
+        "title": {
+          "zh": "档案与电池",
+          "en": "Profiles and the battery"
+        },
+        "body": {
+          "zh": "calibrate 只写一个文件，并自动创建 profiles/ 父目录：没有配置目录、登录态或缓存。档案带 battery_version；换电池后旧档案被拒绝加载，需要重新 calibrate。卡片上的 sha256 前缀是该文件字节的摘要，方便把一张卡和一份档案对上。",
+          "en": "calibrate writes one file and creates the profiles/ parent when missing: no config directory, login state or cache. The profile carries battery_version; a profile from another battery is refused instead of compared under stale thresholds, so calibrate again. The sha256 prefix on the card is the digest of that file's bytes, so a card can be tied to a profile."
+        },
+        "code": "uv run whosemodel calibrate --base-url https://api.deepseek.com --key \"$KEY\" \\\n  --model deepseek-flash -o profiles/deepseek.json"
+      }
+    ]
+  },
+  "demo": {
+    "title": {
+      "zh": "这次录制：两个 persona，同一组探针",
+      "en": "The recorded run: two personas, one probe set"
+    },
+    "note": {
+      "zh": "以下命令与输出取自 docs/demo-results.json 的同一次离线录制，终端卡片原文见 docs/demo.txt。两个端点都是 fixtures/mock_relay.py 的 persona——模型、tokenizer 与回答都是合成的，没有调用任何厂商端点，因此这不是对任何厂商的测量。每行的噪声带、比值、状态、判定与退出码都逐项来自该记录。",
+      "en": "Commands and output below come from the same offline recording in docs/demo-results.json; the terminal card text is in docs/demo.txt. Both endpoints are fixtures/mock_relay.py personas — the model, tokenizer and answers are synthetic, no vendor endpoint was called, so this is not a measurement of any vendor. Each band, ratio, status, verdict and exit code below comes from that record."
+    },
+    "source": "https://github.com/SuperMarioYL/whosemodel/blob/main/docs/demo-results.json",
+    "steps": [
+      {
+        "label": {
+          "zh": "采一份参考档案",
+          "en": "Calibrate a profile"
+        },
+        "body": {
+          "zh": "official persona 上跑两遍电池，用两次指纹之差定噪声带，写入一份自包含档案，退出码 0。摘要 sha256:0bdac59363fa543e 是该记录里的档案摘要。",
+          "en": "Two battery runs on the official persona set the noise band and write one self-contained profile; exit code 0. The digest sha256:0bdac59363fa543e is the profile digest in this record."
+        },
+        "image": "/assets/demo-calibrate-light.svg",
+        "imageDark": "/assets/demo-calibrate-dark.svg",
+        "command": "uv run whosemodel calibrate --base-url http://127.0.0.1:8787/v1 --key mock --model deepseek-flash -o profiles/deepseek-mock.json",
+        "output": "档案        profiles/deepseek-mock.json\n模型        deepseek-flash\nid_source   server\n控制 token  <｜User｜>、<|EOT|>、<think>\n噪声带      分词 0.02 · 特殊 token 0.5 · 思考形状 0.5 · 行为相似 0.08\n摘要        sha256:0bdac59363fa543e\n退出码      0"
+      },
+      {
+        "label": {
+          "zh": "核对声明同一 id 的对照端点",
+          "en": "Check the endpoint claiming the same id"
+        },
+        "body": {
+          "zh": "swapped persona 声明同一个模型 id，实际是另一个更小模型。四族全部超过 4× 噪声带，判定「不符」，退出码 1。",
+          "en": "The swapped persona claims the same model id and serves a smaller model instead. All four families pass 4× their noise band, so the verdict is 不符 (mismatch) and the exit code is 1."
+        },
+        "image": "/assets/demo-mismatch-light.svg",
+        "imageDark": "/assets/demo-mismatch-dark.svg",
+        "command": "uv run whosemodel check --base-url http://127.0.0.1:8788/v1 --key mock --model deepseek-flash --profile profiles/deepseek-mock.json",
+        "output": "端点        http://127.0.0.1:8788/v1\n声明        deepseek-flash\n档案        profiles/deepseek-mock.json · sha256:0bdac59363fa543e\n电池        2026.11\n\n分词        噪声带 0.02   ·  150.0×  ·  超阈\n特殊 token  噪声带 0.5    ·  6.0×    ·  超阈\n思考形状    噪声带 0.5    ·  14.0×   ·  超阈\n行为相似    噪声带 0.08   ·  12.5×   ·  超阈\n\n判定        不符\n退出码      1"
+      },
+      {
+        "label": {
+          "zh": "核对 official persona",
+          "en": "Check the official persona"
+        },
+        "body": {
+          "zh": "同一份档案、同一组探针，唯一变化是 base-url。四族比值都是 0.0×，判定「一致」，退出码 0。",
+          "en": "Same profile, same probes; only the base-url changes. Every family lands at 0.0×, the verdict is 一致 (match) and the exit code is 0."
+        },
+        "image": "/assets/demo-match-light.svg",
+        "imageDark": "/assets/demo-match-dark.svg",
+        "command": "uv run whosemodel check --base-url http://127.0.0.1:8787/v1 --key mock --model deepseek-flash --profile profiles/deepseek-mock.json",
+        "output": "端点        http://127.0.0.1:8787/v1\n声明        deepseek-flash\n档案        profiles/deepseek-mock.json · sha256:0bdac59363fa543e\n电池        2026.11\n\n分词        噪声带 0.02   ·  0.0×   ·  带内\n特殊 token  噪声带 0.5    ·  0.0×   ·  带内\n思考形状    噪声带 0.5    ·  0.0×   ·  带内\n行为相似    噪声带 0.08   ·  0.0×   ·  带内\n\n判定        一致\n退出码      0"
+      }
+    ]
+  },
+  "quickstart": {
+    "title": {
+      "zh": "十分钟跑通（全程离线）",
+      "en": "Ten minutes, fully offline"
+    },
+    "body": {
+      "zh": "需要 Python 3.12 和 uv。仓库自带 fixtures/mock_relay.py，两个 persona 共用同一份 /v1/models 列表；下面四条命令不访问外网。换成真实端点时只改 --base-url 与 --key。",
+      "en": "Python 3.12 and uv. fixtures/mock_relay.py ships with the repo; both personas serve the same /v1/models list, and the four commands below never touch the network. A real endpoint changes only --base-url and --key."
+    },
+    "steps": [
+      {
+        "title": {
+          "zh": "安装",
+          "en": "Install"
+        },
+        "code": "git clone https://github.com/SuperMarioYL/whosemodel.git\ncd whosemodel\nuv sync"
+      },
+      {
+        "title": {
+          "zh": "启动官方 persona",
+          "en": "Start the official persona"
+        },
+        "code": "python3 fixtures/mock_relay.py --persona official --port 8787 --quiet &"
+      },
+      {
+        "title": {
+          "zh": "采一份参考档案",
+          "en": "Calibrate a reference profile"
+        },
+        "code": "uv run whosemodel calibrate \\\n  --base-url http://127.0.0.1:8787/v1 --key mock --model deepseek-flash \\\n  -o profiles/deepseek-mock.json"
+      },
+      {
+        "title": {
+          "zh": "换一个声明同一 id 的端点，再核对",
+          "en": "Start an endpoint claiming the same id, then check it"
+        },
+        "code": "python3 fixtures/mock_relay.py --persona swapped --port 8788 --quiet &\nuv run whosemodel check \\\n  --base-url http://127.0.0.1:8788/v1 --key mock --model deepseek-flash \\\n  --profile profiles/deepseek-mock.json"
+      },
+      {
+        "title": {
+          "zh": "换成真实端点",
+          "en": "Point it at a real endpoint"
+        },
+        "code": "uv run whosemodel calibrate --base-url https://api.deepseek.com --key \"$KEY\" \\\n  --model deepseek-flash -o profiles/deepseek.json"
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "zh": "usage 由服务端自报，可以被伪造；卡片是证据，不是证明。",
+      "en": "usage is server-reported and can be forged; a card is evidence, not proof."
+    },
+    {
+      "zh": "思考形状与控制 token 边际成本按厂商和模型版本而变，这两族对结构敏感，不是绝对值判定。",
+      "en": "Thinking shape and control-token marginal cost vary by vendor and model version; those two families are structure-sensitive, not absolute tests."
+    },
+    {
+      "zh": "中转端点可以只在探测时返回真模型；卡片只对本次采集时间有效。",
+      "en": "A relay can serve the real model only while it is being probed; a card is valid only for its capture time."
+    }
+  ],
+  "cta": {
+    "headline": {
+      "zh": "先校准一次，再决定信谁。",
+      "en": "Calibrate once, then decide."
+    },
+    "sub": {
+      "zh": "MIT 许可的 Python CLI，运行时只依赖 httpx：不下载 tokenizer，不需要账号，没有遥测。",
+      "en": "An MIT-licensed Python CLI whose only runtime dependency is httpx: no tokenizer downloads, no account, no telemetry."
+    },
+    "button": {
+      "zh": "在 GitHub 获取",
+      "en": "Get it on GitHub"
+    }
+  },
+  "footer": {
+    "tag": {
+      "zh": "开源 CLI · MIT · 四组探针，一张身份卡",
+      "en": "Open-source CLI · MIT · four probe families, one identity card"
+    }
+  }
+}
